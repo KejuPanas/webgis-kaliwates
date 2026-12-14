@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="utf-8" />
+    <title>WebGIS Depot Air Isi Ulang – Kec. Kaliwates</title>
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <!-- Sidebar -->
+    <div id="sidebar">
+      <div id="sidebar-header">
+        <span id="sidebar-title">WebGIS Depot Air Kaliwates</span>
+        <button id="sidebar-close" title="Tutup panel">✕</button>
+      </div>
+      <nav id="sidebar-nav">
+        <button class="nav-btn" data-panel="crud">📦 Manajemen Depot</button>
+        <button class="nav-btn" data-panel="nearest">📍 Depot Terdekat</button>
+        <button class="nav-btn" data-panel="buffer">⭕ Analisis Buffer</button>
+        <button class="nav-btn" data-panel="coverage">🏘️ Jangkauan Perumahan</button>
+        <button class="nav-btn" data-panel="kelurahan">📊 Statistik Kelurahan</button>
+        <button class="nav-btn" data-panel="spasial">📐 Statistik Spasial</button>
+      </nav>
+
+      <!-- Panel: Manajemen Depot -->
+      <div class="panel" id="panel-crud">
+        <h3>Manajemen Depot</h3>
+        <button id="btn-add-depot" class="btn-primary full-width">+ Tambah Depot (klik peta)</button>
+
+        <!-- Form tambah/edit (berada di atas list agar langsung terlihat) -->
+        <div id="crud-form-wrap" style="display:none;">
+          <h4 id="form-title">Tambah Depot</h4>
+          <form id="depot-form">
+            <input type="hidden" id="f-id" />
+            <label>Nama Depot *
+              <input id="f-nama" type="text" placeholder="Nama depot" required />
+            </label>
+            <label>Alamat
+              <textarea id="f-alamat" rows="2" placeholder="Alamat lengkap"></textarea>
+            </label>
+            <label>No. Telepon
+              <input id="f-telp" type="text" placeholder="0812-xxxx-xxxx" />
+            </label>
+            <label>Kelurahan
+              <select id="f-wilayah"><option value="">-- pilih --</option></select>
+            </label>
+            <label>Koordinat (klik peta atau isi manual)
+              <div class="coord-row">
+                <input id="f-lat" type="number" step="any" placeholder="Latitude" required />
+                <input id="f-lng" type="number" step="any" placeholder="Longitude" required />
+              </div>
+            </label>
+            <p id="form-coord-hint" class="hint">💡 Klik peta untuk memilih lokasi depot</p>
+            <div class="form-actions">
+              <button type="submit" class="btn-primary">Simpan</button>
+              <button type="button" id="btn-form-cancel" class="btn-secondary">Batal</button>
+            </div>
+          </form>
+        </div>
+
+        <div id="crud-list-wrap">
+          <p class="hint">Memuat daftar depot…</p>
+        </div>
+      </div>
+
+      <!-- Panel: Depot Terdekat -->
+      <div class="panel" id="panel-nearest">
+        <h3>Cari Depot Terdekat</h3>
+        <p class="hint">Pilih cara menentukan lokasi Anda:</p>
+        <button id="btn-gps" class="btn-primary full-width">📡 Gunakan GPS Browser</button>
+        <button id="btn-click-map" class="btn-secondary full-width" style="margin-top:6px">🗺️ Klik Peta</button>
+        <div id="nearest-loc-info" class="info-box" style="display:none;"></div>
+        <div id="nearest-result"></div>
+      </div>
+
+      <!-- Panel: Analisis Buffer -->
+      <div class="panel" id="panel-buffer">
+        <h3>Analisis Buffer Depot</h3>
+        <label>Radius Buffer (meter)
+          <input id="buffer-radius" type="number" value="500" min="50" max="5000" step="50" />
+        </label>
+        <div class="form-actions" style="margin-top:8px;">
+          <button id="btn-show-buffer" class="btn-primary">Tampilkan Buffer</button>
+          <button id="btn-hide-buffer" class="btn-secondary">Sembunyikan</button>
+        </div>
+        <div id="buffer-info" class="info-box" style="margin-top:10px;display:none;"></div>
+      </div>
+
+      <!-- Panel: Jangkauan Perumahan -->
+      <div class="panel" id="panel-coverage">
+        <h3>Analisis Jangkauan Perumahan</h3>
+        <p class="hint">Perumahan yang berada dalam radius buffer depot diklasifikasikan sebagai <strong>Terjangkau</strong>. Klasifikasi berdasarkan irisan geometris (ST_Intersects) antara polygon perumahan dan buffer depot.</p>
+        <label>Radius Buffer (meter)
+          <input id="cov-radius" type="number" value="500" min="50" max="5000" step="50" />
+        </label>
+        <div class="form-actions" style="margin-top:8px;">
+          <button id="btn-show-coverage" class="btn-primary">Jalankan Analisis</button>
+          <button id="btn-hide-coverage" class="btn-secondary">Sembunyikan</button>
+        </div>
+        <div id="coverage-summary" style="display:none;"></div>
+      </div>
+
+      <!-- Panel: Statistik Kelurahan -->
+      <div class="panel" id="panel-kelurahan">
+        <h3>Statistik Depot per Kelurahan</h3>
+        <button id="btn-load-kel" class="btn-primary full-width">Muat Data</button>
+        <div id="kel-result"></div>
+      </div>
+
+      <!-- Panel: Statistik Spasial -->
+      <div class="panel" id="panel-spasial">
+        <h3>Statistik Spasial</h3>
+        <div class="tab-row">
+          <button class="tab-btn active" data-tab="perumahan-luas">Luas Perumahan</button>
+          <button class="tab-btn" data-tab="jalan-panjang">Panjang Jalan</button>
+          <button class="tab-btn" data-tab="depot-jalan">Depot ke Jalan</button>
+        </div>
+        <div id="spasial-result"></div>
+      </div>
+    </div>
+
+    <!-- Toggle sidebar button -->
+    <button id="sidebar-toggle" title="Buka/tutup menu">☰ Menu Analisis</button>
+
+    <!-- Map -->
+    <div id="map"></div>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <script src="main.js"></script>
+  </body>
+</html>

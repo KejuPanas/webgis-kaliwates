@@ -1,0 +1,8 @@
+{
+  "name": "webmap-mvp",
+  "version": "1.0.0",
+  "description": "Webmap MVP - Leaflet + PostGIS",
+  "scripts": {
+    "start": "node webmap-mvp-main/server.js"
+  }
+}
